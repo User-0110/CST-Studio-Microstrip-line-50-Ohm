@@ -1,0 +1,98 @@
+import os
+import sys
+import subprocess
+import time
+
+
+CST_EXE_PATH = r"путь к вашему CST.exe"  # <-- укажите Вашу папку куда сохранять проект
+PROJECT_NAME = "microstrip_automation"
+PROJECT_PATH = os.path.join(os.getcwd(), f"{PROJECT_NAME}.cst")
+
+
+import win32com.client
+
+try:
+    cst_app = win32com.client.Dispatch("CSTStudio.Application")
+except Exception as e:
+    raise ConnectionError(f"Не удалось подключиться к CST: {e}. Убедитесь, что CST Studio запущен.")
+
+time.sleep(5)
+
+try:
+    mws = cst_app.ActiveProject3D()
+except AttributeError:
+    print("Переключение на новый проект...")
+    try:
+        mws = cst_app.NewProject3D()
+    except AttributeError:
+        cst_app.NewProject()
+        mws = cst_app.ActiveProject3D()
+
+units = mws.Units()
+units.Geometry = "mm"
+units.Frequency = "GHz"
+
+modeler = mws.Modeler()
+
+def add_history_script(commands_list):
+    """Преобразует список VBA-команд в строку и выполняет их через add_to_history."""
+    script_text = "\n".join(commands_list)
+    mws.AddToHistory("Generated Script", script_text)
+    print(f"Добавлено в историю: {script_text}")
+
+substrate_xmin = -61.5 / 2
+substrate_xmax = 61.5 / 2
+substrate_ymin = -20.2 / 2
+substrate_ymax = 20.2 / 2
+substrate_zmin = 0
+substrate_zmax = 1.524
+
+substrate_commands = [
+    'With Brick',
+    f'.Reset',
+    f'.Name "Substrate_RO4003c"',
+    f'.Component "Component1"',
+    f'.Material "Rogers RO4003c"',
+    f'.Xrange {substrate_xmin}, {substrate_xmax}',
+    f'.Yrange {substrate_ymin}, {substrate_ymax}',
+    f'.Zrange {substrate_zmin}, {substrate_zmax}',
+    '.Create',
+    'End With'
+]
+add_history_script(substrate_commands)
+
+ground_commands = [
+    'With Brick',
+    f'.Reset',
+    f'.Name "Ground"',
+    f'.Component "Component1"',
+    f'.Material "Copper (annealed)"',
+    f'.Xrange {substrate_xmin}, {substrate_xmax}',
+    f'.Yrange {substrate_ymin}, {substrate_ymax}',
+    f'.Zrange {ground_zmin}, {ground_zmax}',
+    '.Create',
+    'End With'
+]
+add_history_script(ground_commands)
+
+microstrip_ymin = -1.7
+microstrip_ymax = 1.7
+microstrip_zmin = 1.524
+microstrip_zmax = 1.559
+
+microstrip_commands = [
+    'With Brick',
+    f'.Reset',
+    f'.Name "Microstrip_Line"',
+    f'.Component "Component1"',
+    f'.Material "Copper (annealed)"',
+    f'.Xrange {substrate_xmin}, {substrate_xmax}',
+    f'.Yrange {microstrip_ymin}, {microstrip_ymax}',
+    f'.Zrange {microstrip_zmin}, {microstrip_zmax}',
+    '.Create',
+    'End With'
+]
+add_history_script(microstrip_commands)
+modeler.Rebuild()
+
+print("Модель успешно создана!")
