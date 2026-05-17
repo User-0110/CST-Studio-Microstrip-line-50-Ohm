@@ -1,0 +1,75 @@
+Option Explicit
+
+Sub Main()
+    Dim cstApp As Object
+    Dim activeProject As Object
+    Dim modeler As Object
+    Dim brick As Object
+    Set cstApp = CST.Application
+    If cstApp Is Nothing Then
+        MsgBox "CST Application not found"
+        Exit Sub
+    End If
+    On Error Resume Next
+    Set activeProject = cstApp.ActiveProject
+    If Err.Number <> 0 Then
+        Set activeProject = cstApp.NewProject
+    End If
+    On Error GoTo 0
+    
+    If activeProject Is Nothing Then
+        MsgBox "Could not create or access project"
+        Exit Sub
+    End If
+    
+    Set modeler = activeProject.Modeler
+    If modeler Is Nothing Then
+        MsgBox "Modeler not available"
+        Exit Sub
+    End If
+    
+    Set brick = modeler.Brick
+    brick.Reset
+    brick.Name "Substrate_RO4003c"
+    brick.Component "Component1"
+    brick.Material "Rogers RO4003c"
+    brick.Xrange -61.5 / 2, 61.5 / 2
+    brick.Yrange -20.2 / 2, 20.2 / 2
+    brick.Zrange 0, 1.524
+    brick.Create
+    If Err.Number <> 0 Then
+        MsgBox "Error creating substrate: " & Err.Description
+        Exit Sub
+    End If
+    
+    Set brick = modeler.Brick
+    brick.Reset
+    brick.Name "Ground"
+    brick.Component "Component1"
+    brick.Material "Copper (annealed)"
+    brick.Xrange -61.5 / 2, 61.5 / 2
+    brick.Yrange -20.2 / 2, 20.2 / 2
+    brick.Zrange -0.035, 0
+    brick.Create
+    If Err.Number <> 0 Then
+        MsgBox "Error creating ground: " & Err.Description
+        Exit Sub
+    End If
+    
+    Set brick = modeler.Brick
+    brick.Reset
+    brick.Name "Microstrip_Line"
+    brick.Component "Component1"
+    brick.Material "Copper (annealed)"
+    brick.Xrange -61.5 / 2, 61.5 / 2
+    brick.Yrange -1.7, 1.7
+    brick.Zrange 1.524, 1.559
+    brick.Create
+    If Err.Number <> 0 Then
+        MsgBox "Error creating microstrip line: " & Err.Description
+        Exit Sub
+    End If
+    
+    modeler.Rebuild
+    MsgBox "Substrate, ground and microstrip line created successfully."
+End Sub
